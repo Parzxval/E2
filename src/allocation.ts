@@ -5,47 +5,116 @@ const ctx = canvas.getContext("2d")!;
 const readout = document.querySelector<HTMLParagraphElement>(
   "#allocation-readout",
 )!;
-let n = 2;
 
-function u() {
-  const p = n * 3;
-  const c = 6;
-  const b = p - c;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  for (let i = 0; i < 6; i++) {
-    ctx.fillStyle = i < n ? "#27766b" : "#c9d2c9";
-    ctx.fillRect(18 + i * 45, 16, 36, 36);
-    ctx.fillStyle = i < n ? "#ffffff" : "#233e43";
+const CREW_SIZE = 6;
+const SUPPLIES_PER_PRODUCER = 3;
+const SUPPLY_NEED_PER_CREW = 1;
+const STARTING_PRODUCERS = 2;
+const BAR_PX_PER_SUPPLY = 14;
+const ROW_X = 18;
+const ROW_LABEL_TOP = 102;
+const ROW_SPACING = 52;
+const BAR_OFFSET = 8;
+const BAR_HEIGHT = 20;
+
+interface ShiftReport {
+  supplyProducers: number;
+  crewSize: number;
+  production: number;
+  consumption: number;
+  balance: number;
+}
+
+let supplyProducers = STARTING_PRODUCERS;
+
+function renderShift() {
+  const report = calculateShift(supplyProducers);
+  drawSupplyReport(report);
+  renderReadout(report);
+}
+
+function clampProducers(count: number): number {
+  return Math.min(CREW_SIZE, Math.max(0, count));
+}
+
+function calculateShift(supplyProducers: number): ShiftReport {
+  const production = supplyProducers * SUPPLIES_PER_PRODUCER;
+  const consumption = CREW_SIZE * SUPPLY_NEED_PER_CREW;
+  const balance = production - consumption;
+
+  return {
+    supplyProducers: supplyProducers,
+    crewSize: CREW_SIZE,
+    production: production,
+    consumption: consumption,
+    balance: balance,
+  };
+}
+
+function drawCrewRoster(report: ShiftReport) {
+  for (let crewIndex = 0; crewIndex < report.crewSize; crewIndex++) {
+    ctx.fillStyle = crewIndex < report.supplyProducers ? "#27766b" : "#c9d2c9";
+    ctx.fillRect(18 + crewIndex * 45, 16, 36, 36);
+    ctx.fillStyle = crewIndex < report.supplyProducers ? "#ffffff" : "#233e43";
     ctx.font = "16px system-ui";
-    ctx.fillText(String(i + 1), 31 + i * 45, 40);
+    ctx.fillText(String(crewIndex + 1), 31 + crewIndex * 45, 40);
   }
+}
+
+function drawSupplyReport(report: ShiftReport) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawCrewRoster(report);
   ctx.fillStyle = "#233e43";
   ctx.font = "14px system-ui";
-  ctx.fillText(`Producers: ${n} / 6`, 18, 76);
-  ctx.fillText(`Production: ${p}`, 18, 102);
+  ctx.fillText(
+    `Producers: ${report.supplyProducers} / ${report.crewSize}`,
+    ROW_X,
+    76,
+  );
+  ctx.fillText(`Production: ${report.production}`, ROW_X, ROW_LABEL_TOP);
   ctx.fillStyle = "#27766b";
-  ctx.fillRect(18, 110, p * 14, 20);
+  ctx.fillRect(
+    ROW_X,
+    ROW_LABEL_TOP + BAR_OFFSET,
+    report.production * BAR_PX_PER_SUPPLY,
+    BAR_HEIGHT,
+  );
   ctx.fillStyle = "#233e43";
-  ctx.fillText(`Consumption: ${c}`, 18, 154);
+  ctx.fillText(
+    `Consumption: ${report.consumption}`,
+    ROW_X,
+    ROW_LABEL_TOP + ROW_SPACING,
+  );
   ctx.fillStyle = "#a44d23";
-  ctx.fillRect(18, 162, c * 14, 20);
+  ctx.fillRect(
+    ROW_X,
+    ROW_LABEL_TOP + ROW_SPACING + BAR_OFFSET,
+    report.consumption * BAR_PX_PER_SUPPLY,
+    BAR_HEIGHT,
+  );
+}
+
+function formatBalance(balance: number): string {
+  return `${balance > 0 ? "+" : ""}${balance}`;
+}
+
+function renderReadout(report: ShiftReport) {
   readout.textContent =
-    `Assigned: ${n}/6 · Production: ${p} · Consumption: ${c} · Balance: ${
-      b > 0 ? "+" : ""
-    }${b}`;
+    `Assigned: ${report.supplyProducers}/${report.crewSize} · Production: ${report.production} · Consumption: ${report.consumption} · Balance: 
+    ${formatBalance(report.balance)}`;
 }
 
 document.querySelector<HTMLButtonElement>("#allocation-less")!.onclick = () => {
-  n = Math.max(0, n - 1);
-  u();
+  supplyProducers = clampProducers(supplyProducers - 1);
+  renderShift();
 };
 document.querySelector<HTMLButtonElement>("#allocation-more")!.onclick = () => {
-  n = Math.min(6, n + 1);
-  u();
+  supplyProducers = clampProducers(supplyProducers + 1);
+  renderShift();
 };
 document.querySelector<HTMLButtonElement>("#allocation-reset")!.onclick =
   () => {
-    n = 2;
-    u();
+    supplyProducers = STARTING_PRODUCERS;
+    renderShift();
   };
-u();
+renderShift();
