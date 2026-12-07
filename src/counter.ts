@@ -62,7 +62,6 @@ function setCount(next: number) {
   if (bounded === charge) return;
   charge = bounded;
   shieldEvents.dispatchEvent(new Event(SHIELD_CHANGED));
-  if (panel) updateStats();
 }
 
 document.querySelector<HTMLButtonElement>("#counter-less")!.onclick = () => {
@@ -79,11 +78,13 @@ document.querySelector<HTMLButtonElement>("#counter-open")!.onclick = () => {
   panel = document.createElement("p");
   host.append(panel);
   renderStats(getShieldSnapshot());
+  shieldEvents.addEventListener(SHIELD_CHANGED, updateStats);
 };
 document.querySelector<HTMLButtonElement>("#counter-close")!.onclick = () => {
   if (!panel) return;
   panel.remove();
   panel = null;
+  shieldEvents.removeEventListener(SHIELD_CHANGED, updateStats);
 };
 shieldEvents.addEventListener(SHIELD_CHANGED, () => {
   drawMeter(getShieldSnapshot());
