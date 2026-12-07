@@ -12,6 +12,8 @@ const diagnostic = document.querySelector<HTMLParagraphElement>(
 )!;
 
 const SHIELD_CAPACITY = 10;
+const shieldEvents = new EventTarget();
+const SHIELD_CHANGED = "shield-changed";
 
 interface ShieldSnapshot {
   charge: number;
@@ -59,7 +61,7 @@ function setCount(next: number) {
   const bounded = Math.max(0, Math.min(SHIELD_CAPACITY, next));
   if (bounded === charge) return;
   charge = bounded;
-  drawMeter(getShieldSnapshot());
+  shieldEvents.dispatchEvent(new Event(SHIELD_CHANGED));
   if (panel) updateStats();
 }
 
@@ -83,4 +85,7 @@ document.querySelector<HTMLButtonElement>("#counter-close")!.onclick = () => {
   panel.remove();
   panel = null;
 };
+shieldEvents.addEventListener(SHIELD_CHANGED, () => {
+  drawMeter(getShieldSnapshot());
+});
 drawMeter(getShieldSnapshot());
