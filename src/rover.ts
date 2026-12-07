@@ -3,6 +3,12 @@ export {};
 const canvas = document.querySelector<HTMLCanvasElement>("#rover-canvas")!;
 const ctx = canvas.getContext("2d")!;
 const readout = document.querySelector<HTMLParagraphElement>("#rover-readout")!;
+const pendingList = document.querySelector<HTMLOListElement>("#rover-pending")!;
+const queueStatus = document.querySelector<HTMLParagraphElement>(
+  "#rover-queue-status",
+)!;
+const runButton = document.querySelector<HTMLButtonElement>("#rover-run")!;
+const clearButton = document.querySelector<HTMLButtonElement>("#rover-clear")!;
 const GRID_SIZE = 5;
 interface Direction {
   name: string;
@@ -45,9 +51,20 @@ const RIGHT_COMMAND: Command = {
   },
 };
 
-function runCommand(command: Command) {
-  command.execute();
-  drawRover();
+let pendingCommands: Command[] = [];
+
+function renderQueue() {
+  pendingList.replaceChildren();
+  pendingCommands.forEach((command) => {
+    const li = document.createElement("li");
+    li.textContent = command.label;
+    pendingList.append(li);
+  });
+  queueStatus.textContent = pendingCommands.length === 0
+    ? "Empty"
+    : `${pendingCommands.length} pending`;
+  runButton.disabled = pendingCommands.length === 0;
+  clearButton.disabled = pendingCommands.length === 0;
 }
 
 function drawRover() {
@@ -75,15 +92,30 @@ function drawRover() {
 }
 
 document.querySelector<HTMLButtonElement>("#rover-forward")!.onclick = () => {
-  runCommand(FORWARD_COMMAND);
+  pendingCommands.push(FORWARD_COMMAND);
+  renderQueue();
 };
 document.querySelector<HTMLButtonElement>("#rover-right")!.onclick = () => {
-  runCommand(RIGHT_COMMAND);
+  pendingCommands.push(RIGHT_COMMAND);
+  renderQueue();
 };
 document.querySelector<HTMLButtonElement>("#rover-reset")!.onclick = () => {
   x = 2;
   y = 2;
   directionIndex = 0;
+  pendingCommands = [];
   drawRover();
+  renderQueue();
+};
+runButton.onclick = () => {
+  pendingCommands.forEach((command) => command.execute());
+  pendingCommands = [];
+  drawRover();
+  renderQueue();
+};
+clearButton.onclick = () => {
+  pendingCommands = [];
+  renderQueue();
 };
 drawRover();
+renderQueue();
