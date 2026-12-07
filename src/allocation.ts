@@ -25,6 +25,25 @@ interface ShiftReport {
   balance: number;
 }
 
+interface SupplyRow {
+  label: string;
+  color: string;
+  valueOf: (report: ShiftReport) => number;
+}
+
+const SUPPLY_ROWS: SupplyRow[] = [
+  {
+    label: "Production",
+    color: "#27766b",
+    valueOf: (r) => r.production,
+  },
+  {
+    label: "Consumption",
+    color: "#a44d23",
+    valueOf: (r) => r.consumption,
+  },
+];
+
 let supplyProducers = STARTING_PRODUCERS;
 
 function renderShift() {
@@ -71,27 +90,21 @@ function drawSupplyReport(report: ShiftReport) {
     ROW_X,
     76,
   );
-  ctx.fillText(`Production: ${report.production}`, ROW_X, ROW_LABEL_TOP);
-  ctx.fillStyle = "#27766b";
-  ctx.fillRect(
-    ROW_X,
-    ROW_LABEL_TOP + BAR_OFFSET,
-    report.production * BAR_PX_PER_SUPPLY,
-    BAR_HEIGHT,
-  );
-  ctx.fillStyle = "#233e43";
-  ctx.fillText(
-    `Consumption: ${report.consumption}`,
-    ROW_X,
-    ROW_LABEL_TOP + ROW_SPACING,
-  );
-  ctx.fillStyle = "#a44d23";
-  ctx.fillRect(
-    ROW_X,
-    ROW_LABEL_TOP + ROW_SPACING + BAR_OFFSET,
-    report.consumption * BAR_PX_PER_SUPPLY,
-    BAR_HEIGHT,
-  );
+  SUPPLY_ROWS.forEach((row, index) => {
+    const labelY = ROW_LABEL_TOP + index * ROW_SPACING;
+    const value = row.valueOf(report);
+
+    ctx.fillStyle = "#233e43";
+    ctx.fillText(`${row.label}: ${value}`, ROW_X, labelY);
+
+    ctx.fillStyle = row.color;
+    ctx.fillRect(
+      ROW_X,
+      labelY + BAR_OFFSET,
+      value * BAR_PX_PER_SUPPLY,
+      BAR_HEIGHT,
+    );
+  });
 }
 
 function formatBalance(balance: number): string {
@@ -100,8 +113,9 @@ function formatBalance(balance: number): string {
 
 function renderReadout(report: ShiftReport) {
   readout.textContent =
-    `Assigned: ${report.supplyProducers}/${report.crewSize} · Production: ${report.production} · Consumption: ${report.consumption} · Balance: 
-    ${formatBalance(report.balance)}`;
+    `Assigned: ${report.supplyProducers}/${report.crewSize} · Production: ${report.production} · Consumption: ${report.consumption} · Balance: ${
+      formatBalance(report.balance)
+    }`;
 }
 
 document.querySelector<HTMLButtonElement>("#allocation-less")!.onclick = () => {
